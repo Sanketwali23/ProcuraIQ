@@ -13,8 +13,8 @@ ProcuraIQ helps businesses manage suppliers, products, purchase orders and inven
 
 ## 📸 Application Preview
 
-<!-- Add screenshot: screenshots/01-dashboard.png -->
-![ProcuraIQ Dashboard](screenshots/01-dashboard.png)
+<!-- Add screenshot: screenshots/01-dashboard.png.png -->
+![ProcuraIQ Dashboard](screenshots/01-dashboard.png.png)
 
 ## ✨ Key Features
 
@@ -31,11 +31,11 @@ ProcuraIQ helps businesses manage suppliers, products, purchase orders and inven
 
 | Purchase Orders | Inventory |
 |---|---|
-| ![Purchase Orders](screenshots/02-purchase-orders.png) | ![Inventory](screenshots/03-inventory.png) |
+| ![Purchase Orders](screenshots/02-purchase-orders.png.png) | ![Inventory](screenshots/03-inventory.png.png) |
 
 | Product History | Supplier Performance |
 |---|---|
-| ![Product History](screenshots/04-product-history.png) | ![Supplier Performance](screenshots/05-supplier-performance.png) |
+| ![Product History](screenshots/04-product-history.png.png) | ![Supplier Performance](screenshots/05-supplier-performance.png.png) |
 
 ## 🔄 How It Works
 
