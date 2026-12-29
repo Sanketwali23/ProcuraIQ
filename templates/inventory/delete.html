@@ -1,0 +1,38 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="card">
+        <div class="card-body">
+
+            <h2 class="text-danger">Delete Inventory</h2>
+
+            <p>
+                Are you sure you want to delete the inventory record for
+                <strong>{{ item.product.name }}</strong>?
+            </p>
+
+            <p class="text-muted">
+                This will remove the inventory record, not the product itself.
+            </p>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <button type="submit" class="btn btn-danger">
+                    Yes, Delete
+                </button>
+
+                <a href="{% url 'inventory_list' %}"
+                   class="btn btn-secondary">
+                    Cancel
+                </a>
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="content-card" style="max-width:600px;">
+    <h4>Delete Supplier</h4>
+
+    <p>Are you sure you want to delete
+       <strong>{{ supplier.name }}</strong>?</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">
+            Confirm Delete
+        </button>
+
+        <a href="{% url 'supplier_list' %}"
+           class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+
+{% endblock %}

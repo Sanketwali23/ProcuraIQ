@@ -1,0 +1,107 @@
+
+{% extends 'base.html' %}
+{% load number_format %}
+
+{% block title %}Products | ProcuraIQ{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <h3>Product Catalogue</h3>
+        <p>Manage products, categories and supplier relationships.</p>
+    </div>
+
+    <a href="{% url 'product_add' %}" class="btn btn-primary">
+        + Add Product
+    </a>
+</div>
+
+<div class="content-card">
+
+    <form method="get" class="mb-4">
+        <div class="input-group">
+            <input type="text" name="search" value="{{ search }}"
+                   class="form-control"
+                   placeholder="Search by product, SKU or category...">
+            <button class="btn btn-primary">Search</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Category</th>
+                    <th>Supplier</th>
+                    <th>Available Stock</th>
+                    <th>Unit Price</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td>
+                        <a href="{% url 'product_history' product.id %}"
+                           class="text-decoration-none fw-semibold">
+                            {{ product.name }}
+                        </a>
+                    </td>
+
+                    <td>{{ product.sku }}</td>
+                    <td>{{ product.category }}</td>
+                    <td>{{ product.supplier.name }}</td>
+
+                    <td>
+                        {% with stock=product.inventory.quantity_on_hand %}
+                            {% if stock == None %}
+                                <span class="text-muted">0</span>
+                            {% elif stock <= product.inventory.reorder_level %}
+                                <span class="badge bg-danger">
+                                    {{ stock|indian_number }} (Low Stock)
+                                </span>
+                            {% else %}
+                                <span class="badge bg-success">
+                                    {{ stock|indian_number }}
+                                </span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+
+                    <td>₹{{ product.unit_price|indian_number }}</td>
+
+                    <td>
+                        <a href="{% url 'product_history' product.id %}"
+                           class="btn btn-sm btn-outline-success">
+                            History
+                        </a>
+
+                        <a href="{% url 'product_edit' product.id %}"
+                           class="btn btn-sm btn-outline-primary">
+                            Edit
+                        </a>
+
+                        <a href="{% url 'product_delete' product.id %}"
+                           class="btn btn-sm btn-outline-danger">
+                            Delete
+                        </a>
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4">
+                        No products found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

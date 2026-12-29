@@ -1,0 +1,12 @@
+venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.log
+db.sqlite3
+staticfiles/
+media/
+*.zip
+project_structure.txt

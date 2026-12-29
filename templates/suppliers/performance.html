@@ -1,0 +1,205 @@
+
+{% extends 'base.html' %}
+{% load currency_tags %}
+
+{% block title %}Supplier Performance | ProcuraIQ{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">PROCUREMENT ANALYTICS</span>
+        <h3>Supplier Performance</h3>
+        <p>Compare supplier spending, order fulfilment and delivery reliability.</p>
+    </div>
+
+    <a href="{% url 'supplier_list' %}"
+       class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>
+        Back to Suppliers
+    </a>
+</div>
+
+<!-- KPI CARDS -->
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-icon blue">
+                <i class="bi bi-buildings"></i>
+            </div>
+            <p>Total Suppliers</p>
+            <h3>{{ supplier_count }}</h3>
+            <small>Registered suppliers</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-icon purple">
+                <i class="bi bi-currency-rupee"></i>
+            </div>
+            <p>Recorded Purchase Value</p>
+            <h3 style="font-size:clamp(23px,2vw,30px);">
+                ₹{{ total_spend_all|indian_number }}
+            </h3>
+            <small>Total purchase-order item value</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-icon green">
+                <i class="bi bi-receipt"></i>
+            </div>
+            <p>Purchase Orders</p>
+            <h3>{{ total_orders_all }}</h3>
+            <small>Total recorded orders</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-icon orange">
+                <i class="bi bi-truck"></i>
+            </div>
+            <p>Overall On-time Delivery</p>
+
+            <h3>
+                {% if overall_on_time_rate != None %}
+                    {{ overall_on_time_rate }}%
+                {% else %}
+                    N/A
+                {% endif %}
+            </h3>
+
+            <small>
+                {{ on_time_deliveries }} of {{ eligible_deliveries }}
+                eligible completed orders
+            </small>
+        </div>
+    </div>
+
+</div>
+
+<!-- SUPPLIER SCORECARD -->
+
+<div class="content-card">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h5 class="mb-1">Supplier Scorecard</h5>
+            <p class="text-muted mb-0">
+                Ranked by total purchase-order item value.
+            </p>
+        </div>
+
+        <span class="badge rounded-pill"
+              style="background:rgba(91,140,255,.15);
+                     color:#9bb8ff;padding:10px 14px;">
+            <i class="bi bi-bar-chart-fill me-1"></i>
+            Performance Overview
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Supplier</th>
+                    <th class="text-end">Purchase Value</th>
+                    <th class="text-center">Total Orders</th>
+                    <th class="text-center">Received</th>
+                    <th class="text-center">Open</th>
+                    <th class="text-center">On-time Delivery</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in supplier_rows %}
+                <tr>
+
+                    <td class="fw-bold">
+                        {{ forloop.counter }}
+                    </td>
+
+                    <td>
+                        <div class="fw-semibold">
+                            {{ row.supplier.name }}
+                        </div>
+                        <small class="text-muted">
+                            {{ row.supplier.email }}
+                        </small>
+                    </td>
+
+                    <td class="text-end fw-semibold">
+                        ₹{{ row.total_spend|indian_number }}
+                    </td>
+
+                    <td class="text-center">
+                        {{ row.total_orders }}
+                    </td>
+
+                    <td class="text-center">
+                        <span class="badge bg-success">
+                            {{ row.received_orders }}
+                        </span>
+                    </td>
+
+                    <td class="text-center">
+                        <span class="badge bg-warning text-dark">
+                            {{ row.open_orders }}
+                        </span>
+                    </td>
+
+                    <td class="text-center">
+                        {% if row.on_time_rate != None %}
+                            <span class="badge bg-success">
+                                {{ row.on_time_rate }}%
+                            </span>
+                            <div class="small text-muted mt-1">
+                                {{ row.on_time_deliveries }}/{{ row.eligible_deliveries }}
+                            </div>
+                        {% else %}
+                            <span class="text-muted">
+                                Not enough data
+                            </span>
+                        {% endif %}
+                    </td>
+
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-5">
+                        <i class="bi bi-bar-chart-line fs-1 text-muted"></i>
+                        <h5 class="mt-3">No supplier data available</h5>
+                        <p class="text-muted mb-0">
+                            Supplier performance will appear when purchase-order data is available.
+                        </p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+<!-- METRIC EXPLANATION -->
+
+<div class="alert alert-info mt-4">
+    <i class="bi bi-info-circle me-2"></i>
+    <strong>Metric note:</strong>
+    Purchase value is calculated from purchase-order line items.
+    On-time delivery is calculated only for completed orders that have
+    an expected delivery date and a recorded stock-receipt timestamp.
+    Orders without enough data are excluded rather than assumed to be
+    on time or late.
+</div>
+
+{% endblock %}

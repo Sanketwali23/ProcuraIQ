@@ -1,0 +1,192 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Issue Stock</h2>
+        <a href="{% url 'inventory_list' %}" class="btn btn-secondary">
+            Back to Inventory
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Record Stock Out</h5>
+        </div>
+
+        <div class="card-body">
+
+            <form method="POST" id="stockOutForm">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label">Select Product</label>
+
+                    <select name="product" id="product"
+                            class="form-select" required>
+                        <option value="">Choose Product</option>
+
+                        {% for product in products %}
+                            <option
+                                value="{{ product.id }}"
+                                data-stock="{{ product.inventory.quantity_on_hand|default:0 }}"
+                            >
+                                {{ product.name }} ({{ product.sku }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="alert alert-info" id="stockInfo" style="display:none;">
+                    Available Stock: <strong id="availableStock">0</strong> units
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Quantity to Issue</label>
+
+                    <input
+                        type="number"
+                        name="quantity"
+                        id="quantity"
+                        class="form-control"
+                        min="1"
+                        required
+                    >
+
+                    <div id="stockWarning"
+                         class="text-danger mt-2 fw-semibold"
+                         style="display:none;">
+                    </div>
+
+                    <div id="stockSuccess"
+                         class="text-success mt-2 fw-semibold"
+                         style="display:none;">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Reference</label>
+                    <input
+                        type="text"
+                        name="reference"
+                        class="form-control"
+                        placeholder="e.g. Sales Order #SO001"
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Notes</label>
+                    <textarea
+                        name="notes"
+                        class="form-control"
+                        rows="3"
+                        placeholder="Reason for issuing stock..."
+                    ></textarea>
+                </div>
+
+                <button type="submit" id="submitButton"
+                        class="btn btn-danger">
+                    Issue Stock
+                </button>
+
+                <a href="{% url 'inventory_list' %}"
+                   class="btn btn-secondary">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const productSelect = document.getElementById("product");
+    const quantityInput = document.getElementById("quantity");
+    const stockInfo = document.getElementById("stockInfo");
+    const availableStockText = document.getElementById("availableStock");
+    const stockWarning = document.getElementById("stockWarning");
+    const stockSuccess = document.getElementById("stockSuccess");
+    const submitButton = document.getElementById("submitButton");
+    const form = document.getElementById("stockOutForm");
+
+    let availableStock = 0;
+
+    function validateStock() {
+
+        const requestedQuantity = Number(quantityInput.value);
+
+        stockWarning.style.display = "none";
+        stockSuccess.style.display = "none";
+
+        if (!productSelect.value) {
+            submitButton.disabled = false;
+            return;
+        }
+
+        if (!quantityInput.value) {
+            submitButton.disabled = false;
+            return;
+        }
+
+        if (requestedQuantity <= 0 || !Number.isInteger(requestedQuantity)) {
+            stockWarning.textContent = "Enter a valid positive whole number.";
+            stockWarning.style.display = "block";
+            submitButton.disabled = true;
+            return;
+        }
+
+        if (requestedQuantity > availableStock) {
+            stockWarning.textContent =
+                "Insufficient stock! Only " + availableStock +
+                " units are available. You requested " +
+                requestedQuantity + ".";
+
+            stockWarning.style.display = "block";
+            submitButton.disabled = true;
+        } else {
+            stockSuccess.textContent =
+                "Stock available. Remaining after issue: " +
+                (availableStock - requestedQuantity) + " units.";
+
+            stockSuccess.style.display = "block";
+            submitButton.disabled = false;
+        }
+    }
+
+    productSelect.addEventListener("change", function () {
+
+        const selectedOption =
+            productSelect.options[productSelect.selectedIndex];
+
+        availableStock = Number(selectedOption.dataset.stock || 0);
+
+        if (productSelect.value) {
+            availableStockText.textContent = availableStock;
+            stockInfo.style.display = "block";
+        } else {
+            stockInfo.style.display = "none";
+        }
+
+        quantityInput.value = "";
+        validateStock();
+    });
+
+    quantityInput.addEventListener("input", validateStock);
+
+    form.addEventListener("submit", function (event) {
+        validateStock();
+
+        if (submitButton.disabled) {
+            event.preventDefault();
+        }
+    });
+
+});
+</script>
+
+{% endblock %}

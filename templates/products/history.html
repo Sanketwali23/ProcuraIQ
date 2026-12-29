@@ -1,0 +1,161 @@
+
+{% extends 'base.html' %}
+{% load number_format %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Product History</h2>
+            <p class="text-muted mb-0">
+                {{ product.name }} | SKU: {{ product.sku }}
+            </p>
+        </div>
+
+        <a href="{% url 'product_list' %}" class="btn btn-secondary">
+            Back to Products
+        </a>
+    </div>
+
+    <!-- STOCK SUMMARY -->
+    <div class="row mb-4">
+
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Current Stock</p>
+                    <h3>
+                        {% if inventory %}
+                            {{ inventory.quantity_on_hand|indian_number }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Stock In</p>
+                    <h3 class="text-success">
+                        +{{ total_stock_in|indian_number }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Stock Out</p>
+                    <h3 class="text-danger">
+                        -{{ total_stock_out|indian_number }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TRANSACTION HISTORY -->
+    <div class="card shadow-sm">
+
+        <div class="card-header">
+            <h5 class="mb-0">Stock Movement History</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Transaction</th>
+                            <th>Quantity</th>
+                            <th>Reference</th>
+                            <th>Purchase Order</th>
+                            <th>Balance After</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for transaction in transactions %}
+                        <tr>
+
+                            <td>
+                                {{ transaction.created_at|date:"d M Y, h:i A" }}
+                            </td>
+
+                            <td>
+                                {% if transaction.transaction_type == "IN" %}
+                                    <span class="badge bg-success">
+                                        Stock In
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger">
+                                        Stock Out
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if transaction.transaction_type == "IN" %}
+                                    <strong class="text-success">
+                                        +{{ transaction.quantity|indian_number }}
+                                    </strong>
+                                {% else %}
+                                    <strong class="text-danger">
+                                        -{{ transaction.quantity|indian_number }}
+                                    </strong>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ transaction.reference|default:"—" }}
+                            </td>
+
+                            <td>
+                                {% if transaction.purchase_order %}
+                                    {{ transaction.purchase_order.order_number }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ transaction.balance_after|indian_number }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ transaction.notes|default:"—" }}
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No stock transactions recorded yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

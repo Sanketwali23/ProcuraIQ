@@ -1,0 +1,296 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>{{ title }}</h2>
+        <a href="{% url 'purchase_order_list' %}" class="btn btn-secondary">
+            Back to Orders
+        </a>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <!-- PURCHASE ORDER DETAILS -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Purchase Order Details</h5>
+            </div>
+
+            <div class="card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="row">
+                    {% for field in form %}
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+
+        <!-- PURCHASE ORDER ITEMS -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Purchase Bill Items</h5>
+
+                <button type="button" class="btn btn-success btn-sm"
+                        id="add-item">
+                    + Add Product
+                </button>
+            </div>
+
+            <div class="card-body">
+
+                {{ formset.management_form }}
+
+                {% if formset.non_form_errors %}
+                    <div class="alert alert-danger">
+                        {{ formset.non_form_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width: 220px;">Product</th>
+                                <th style="min-width: 120px;">Quantity</th>
+                                <th style="min-width: 150px;">Unit Cost (₹)</th>
+                                <th style="min-width: 150px;">Total (₹)</th>
+                                <th>Remove</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="items-container">
+
+                            {% for item_form in formset %}
+                                <tr class="item-row">
+
+                                    {% for hidden in item_form.hidden_fields %}
+                                        {{ hidden }}
+                                    {% endfor %}
+
+                                    <td>
+                                        {{ item_form.product }}
+                                        {% for error in item_form.product.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        {{ item_form.quantity }}
+                                        {% for error in item_form.quantity.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        {{ item_form.unit_cost }}
+                                        {% for error in item_form.unit_cost.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        <strong class="line-total">₹0.00</strong>
+                                    </td>
+
+                                    <td>
+                                        {% if item_form.DELETE %}
+                                            <div class="d-none">
+                                                {{ item_form.DELETE }}
+                                            </div>
+                                            <button type="button"
+                                                    class="btn btn-danger btn-sm remove-item">
+                                                Remove
+                                            </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-end mt-3">
+                    <h4>
+                        Grand Total:
+                        <span id="grand-total">₹0.00</span>
+                    </h4>
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- FORM ACTIONS -->
+        <div class="mb-4">
+            <button type="submit" class="btn btn-primary">
+                Save Purchase Order
+            </button>
+
+            <a href="{% url 'purchase_order_list' %}"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+        </div>
+
+    </form>
+</div>
+
+
+<!-- EMPTY FORM TEMPLATE FOR ADDING PRODUCTS -->
+<template id="empty-form-template">
+    <tr class="item-row">
+
+        {% for hidden in formset.empty_form.hidden_fields %}
+            {{ hidden }}
+        {% endfor %}
+
+        <td>
+            {{ formset.empty_form.product }}
+        </td>
+
+        <td>
+            {{ formset.empty_form.quantity }}
+        </td>
+
+        <td>
+            {{ formset.empty_form.unit_cost }}
+        </td>
+
+        <td>
+            <strong class="line-total">₹0.00</strong>
+        </td>
+
+        <td>
+            <div class="d-none">
+                {{ formset.empty_form.DELETE }}
+            </div>
+            <button type="button"
+                    class="btn btn-danger btn-sm remove-item">
+                Remove
+            </button>
+        </td>
+    </tr>
+</template>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const container = document.getElementById("items-container");
+    const addButton = document.getElementById("add-item");
+    const template = document.getElementById("empty-form-template");
+
+    const totalForms = document.querySelector(
+        'input[name$="-TOTAL_FORMS"]'
+    );
+
+    const grandTotalElement = document.getElementById("grand-total");
+
+    function calculateTotals() {
+        let grandTotal = 0;
+
+        document.querySelectorAll(".item-row").forEach(function (row) {
+
+            const deleteInput = row.querySelector(
+                'input[type="checkbox"][name$="-DELETE"]'
+            );
+
+            if (deleteInput && deleteInput.checked) {
+                row.style.display = "none";
+                return;
+            }
+
+            row.style.display = "";
+
+            const quantityInput = row.querySelector(
+                'input[name$="-quantity"]'
+            );
+
+            const costInput = row.querySelector(
+                'input[name$="-unit_cost"]'
+            );
+
+            const quantity = parseFloat(quantityInput?.value) || 0;
+            const cost = parseFloat(costInput?.value) || 0;
+
+            const lineTotal = quantity * cost;
+
+            row.querySelector(".line-total").textContent =
+                "₹" + lineTotal.toFixed(2);
+
+            grandTotal += lineTotal;
+        });
+
+        grandTotalElement.textContent =
+            "₹" + grandTotal.toFixed(2);
+    }
+
+
+    addButton.addEventListener("click", function () {
+
+        const formIndex = parseInt(totalForms.value);
+
+        const html = template.innerHTML.replace(
+            /__prefix__/g,
+            formIndex
+        );
+
+        container.insertAdjacentHTML("beforeend", html);
+
+        totalForms.value = formIndex + 1;
+
+        calculateTotals();
+    });
+
+
+    container.addEventListener("click", function (event) {
+
+        if (event.target.classList.contains("remove-item")) {
+
+            const row = event.target.closest(".item-row");
+
+            const deleteInput = row.querySelector(
+                'input[type="checkbox"][name$="-DELETE"]'
+            );
+
+            if (deleteInput) {
+                deleteInput.checked = true;
+                row.style.display = "none";
+            }
+
+            calculateTotals();
+        }
+    });
+
+
+    container.addEventListener("input", calculateTotals);
+    container.addEventListener("change", calculateTotals);
+
+    calculateTotals();
+
+});
+</script>
+
+{% endblock %}

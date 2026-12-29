@@ -1,0 +1,448 @@
+
+{% extends 'base.html' %}
+{% load number_format %}
+
+{% block title %}Dashboard | ProcuraIQ{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <h3>Dashboard Overview</h3>
+        <p>Monitor your procurement and inventory performance.</p>
+    </div>
+
+    <a href="{% url 'purchase_order_add' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> New Purchase Order
+    </a>
+</div>
+
+
+<!-- EXISTING KPI CARDS -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon purple">
+                <i class="bi bi-buildings"></i>
+            </div>
+            <p>Total Suppliers</p>
+            <h3>{{ total_suppliers|indian_number }}</h3>
+            <small>Registered suppliers</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="bi bi-box"></i>
+            </div>
+            <p>Total Products</p>
+            <h3>{{ total_products|indian_number }}</h3>
+            <small>Products in catalogue</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i class="bi bi-cart-check"></i>
+            </div>
+            <p>Purchase Orders</p>
+            <h3>{{ total_orders|indian_number }}</h3>
+            <small>Total recorded orders</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <p>Low Stock Items</p>
+            <h3>{{ low_stock|indian_number }}</h3>
+            <small>Items requiring attention</small>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- PROCUREMENT AND INVENTORY ANALYTICS -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6 col-xl-4">
+        <div class="stat-card">
+            <div class="stat-icon purple">
+                <i class="bi bi-currency-rupee"></i>
+            </div>
+            <p>Total Procurement Value</p>
+            <h3>₹{{ total_spending|indian_number }}</h3>
+            <small>Recorded purchase order item value</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i class="bi bi-wallet2"></i>
+            </div>
+            <p>Inventory Valuation</p>
+            <h3>₹{{ inventory_value|indian_number }}</h3>
+            <small>Estimated value of current inventory</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="bi bi-boxes"></i>
+            </div>
+            <p>Total Units in Stock</p>
+            <h3>{{ total_stock|indian_number }}</h3>
+            <small>Currently available inventory units</small>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- CHARTS -->
+<div class="row g-3 mb-4">
+
+    <div class="col-lg-8">
+        <div class="content-card">
+            <h5>Monthly Procurement Spending</h5>
+            <p class="text-muted small">
+                Purchase order item value by month
+            </p>
+
+            <div style="height: 300px;">
+                <canvas id="spendingChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="content-card">
+            <h5>Stock Movement</h5>
+            <p class="text-muted small">
+                Total stock received versus issued
+            </p>
+
+            <div style="height: 300px;">
+                <canvas id="stockChart"></canvas>
+            </div>
+
+            <div class="d-flex justify-content-around mt-3">
+                <div class="text-center">
+                    <small class="text-muted">Stock In</small>
+                    <h5 class="text-success">
+                        {{ stock_in|indian_number }}
+                    </h5>
+                </div>
+
+                <div class="text-center">
+                    <small class="text-muted">Stock Out</small>
+                    <h5 class="text-danger">
+                        {{ stock_out|indian_number }}
+                    </h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- SUPPLIER AND LOW STOCK ANALYTICS -->
+<div class="row g-3 mb-4">
+
+    <div class="col-lg-6">
+        <div class="content-card">
+            <h5>Top Suppliers by Purchase Value</h5>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Supplier</th>
+                            <th class="text-end">Purchase Value</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for supplier in top_suppliers %}
+                        <tr>
+                            <td>
+                                {{ supplier.purchase_order__supplier__name }}
+                            </td>
+                            <td class="text-end">
+                                ₹{{ supplier.total_spend|indian_number }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2"
+                                class="text-center text-muted py-4">
+                                No supplier purchase data available.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="col-lg-6">
+        <div class="content-card">
+            <h5>
+                <i class="bi bi-exclamation-triangle text-warning"></i>
+                Low Stock Alerts
+            </h5>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-center">Available</th>
+                            <th class="text-center">Reorder Level</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in low_stock_products %}
+                        <tr>
+                            <td>{{ item.product.name }}</td>
+
+                            <td class="text-center">
+                                <span class="badge bg-danger">
+                                    {{ item.quantity_on_hand|indian_number }}
+                                </span>
+                            </td>
+
+                            <td class="text-center">
+                                {{ item.reorder_level|indian_number }}
+                            </td>
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="3"
+                                class="text-center text-success py-4">
+                                All products have sufficient stock.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <a href="{% url 'inventory_list' %}"
+               class="btn btn-sm btn-outline-primary mt-2">
+                View Inventory
+            </a>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- RECENT PURCHASE ORDERS AND QUICK ACTIONS -->
+<div class="row g-3">
+
+    <div class="col-lg-8">
+        <div class="content-card">
+            <h5>Recent Purchase Orders</h5>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Supplier</th>
+                            <th>Order Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td>{{ order.order_number }}</td>
+                            <td>{{ order.supplier.name }}</td>
+                            <td>{{ order.order_date }}</td>
+                            <td>
+                                <span class="badge bg-light text-dark">
+                                    {{ order.status }}
+                                </span>
+                            </td>
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="4"
+                                class="text-center text-muted py-4">
+                                No purchase orders available.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="col-lg-4">
+        <div class="content-card">
+            <h5>Quick Actions</h5>
+
+            <div class="quick-actions">
+
+                <a href="{% url 'supplier_add' %}">
+                    <i class="bi bi-person-plus"></i>
+                    Add Supplier
+                </a>
+
+                <a href="{% url 'product_add' %}">
+                    <i class="bi bi-plus-square"></i>
+                    Add Product
+                </a>
+
+                <a href="{% url 'inventory_add' %}">
+                    <i class="bi bi-boxes"></i>
+                    Add Inventory
+                </a>
+
+                <a href="{% url 'purchase_order_add' %}">
+                    <i class="bi bi-cart-plus"></i>
+                    Create Purchase Order
+                </a>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- SAFELY PASS DJANGO DATA TO JAVASCRIPT -->
+{{ monthly_labels|json_script:"monthly-labels-data" }}
+{{ monthly_values|json_script:"monthly-values-data" }}
+{{ stock_in|json_script:"stock-in-data" }}
+{{ stock_out|json_script:"stock-out-data" }}
+
+
+<!-- CHART.JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const monthlyLabels = JSON.parse(
+        document.getElementById("monthly-labels-data").textContent
+    );
+
+    const monthlyValues = JSON.parse(
+        document.getElementById("monthly-values-data").textContent
+    );
+
+    const stockIn = JSON.parse(
+        document.getElementById("stock-in-data").textContent
+    );
+
+    const stockOut = JSON.parse(
+        document.getElementById("stock-out-data").textContent
+    );
+
+
+    // MONTHLY PROCUREMENT SPENDING
+    const spendingCanvas = document.getElementById("spendingChart");
+
+    if (spendingCanvas) {
+
+        new Chart(spendingCanvas, {
+            type: "bar",
+
+            data: {
+                labels: monthlyLabels,
+
+                datasets: [{
+                    label: "Purchase Value (₹)",
+                    data: monthlyValues,
+                    backgroundColor: "#6c63d9",
+                    borderRadius: 6,
+                    maxBarThickness: 45
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+
+                        ticks: {
+                            callback: function(value) {
+                                return "₹" + value.toLocaleString("en-IN");
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+
+    // STOCK MOVEMENT
+    const stockCanvas = document.getElementById("stockChart");
+
+    if (stockCanvas) {
+
+        new Chart(stockCanvas, {
+            type: "doughnut",
+
+            data: {
+                labels: ["Stock In", "Stock Out"],
+
+                datasets: [{
+                    data: [stockIn, stockOut],
+
+                    backgroundColor: [
+                        "#20a779",
+                        "#e76b6b"
+                    ],
+
+                    borderWidth: 0
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+    }
+
+});
+</script>
+
+{% endblock %}
